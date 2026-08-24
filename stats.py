@@ -9,7 +9,7 @@ load_dotenv(dotenv_path="./.env")
 API_KEY = os.getenv("API_KEY")
 CHANNEL_HANDLE = "MrBeast"
 maxResults=50
-
+# function for playlistid
 def get_playlist_id():
     try :
         url = f"https://youtube.googleapis.com/youtube/v3/channels?part=contentDetails&forHandle={CHANNEL_HANDLE}&key={API_KEY}"
@@ -36,7 +36,7 @@ def get_playlist_id():
 
 
 
-
+# ennum for videos ids in playlist
 
 def get_video_ids(playlistId):
     video_ids=[]
@@ -62,7 +62,44 @@ def get_video_ids(playlistId):
         return video_ids
     except requests.exceptions.RequestException as e:
         raise e
+# batching videos ids since youtube has max results per page
+#getting video stats
+def get_video_details(video_ids) :
+    videos_data= []
 
+    def batch_video_ids(video_ids, batch_size):
+        for i in range(0, len(video_ids), batch_size):
+            yield video_ids[i:i + batch_size]
+
+
+    try: 
+            for batch in batch_video_ids(video_ids,maxResults):
+                video_ids_str = ','.join(batch)
+                url=f"https://youtube.googleapis.com/youtube/v3/videos?part=contentDetails&part=snippet&part=statistics&id={video_ids_str}&key={API_KEY}"
+                response = requests.get(url)
+                response.raise_for_status()
+                data = response.json()
+
+                for item in data.get('items', []):
+                    video_id = item['id']
+                    snippet = item['snippet']
+                    contentDetails=item['contentDetails']
+                    statistics=item['statistics']
+                    video_details = {
+                        'video_id': video_id,
+                        'title': snippet['title'],
+                        'publishedAt': snippet['publishedAt'],
+                        'duration': contentDetails['duration'],
+                        'viewCount': statistics.get('viewCount', 0),
+                        'likeCount': statistics.get('likeCount', 0),
+                        'commentCount': statistics.get('commentCount', 0)
+                    }
+
+                    videos_data.append(video_details)
+            return videos_data
+    except requests.exceptions.RequestException as e:
+         raise e 
+    
 
 
 if __name__ == "__main__":
@@ -72,3 +109,6 @@ if __name__ == "__main__":
     video_ids = get_video_ids(playlistId)
     print(f"Found {len(video_ids)} videos")
     print(video_ids[:10])
+    print('Fetching video details for video IDs')
+    video_details = get_video_details(video_ids)
+    print(video_details)
