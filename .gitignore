@@ -3,3 +3,4 @@ __pycache__/
 .env
 import_stats.py
 stats.json
+data/

@@ -1,13 +1,14 @@
 import requests
 import json
 import os
+from datetime import datetime
 from dotenv import load_dotenv
 
 
 load_dotenv(dotenv_path="./.env")
 
 API_KEY = os.getenv("API_KEY")
-CHANNEL_HANDLE = "MrBeast"
+CHANNEL_HANDLE = os.getenv("CHANNEL_HANDLE")
 maxResults=50
 # function for playlistid
 def get_playlist_id():
@@ -99,6 +100,11 @@ def get_video_details(video_ids) :
             return videos_data
     except requests.exceptions.RequestException as e:
          raise e 
+def save_data_to_json(videos_data):
+    filepath=f"./data/video_details_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+    with open(filepath, 'w', encoding='utf-8') as json_outfile:
+        json.dump(videos_data, json_outfile, ensure_ascii=False, indent=4)
+
     
 
 
@@ -112,3 +118,4 @@ if __name__ == "__main__":
     print('Fetching video details for video IDs')
     video_details = get_video_details(video_ids)
     print(video_details)
+    save_data_to_json(video_details)
