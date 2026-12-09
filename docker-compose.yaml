@@ -70,7 +70,7 @@ x-airflow-common:
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
     AIRFLOW_CONN_POSTGRES_DB_ELT_AIRFLOW: 'postgresql://${ELT_DATABASE_USERNAME}:${ELT_DATABASE_PASSWORD}@${POSTGRES_CONN_HOST}:${POSTGRES_CONN_PORT}/${ELT_DATABASE_NAME}'
     AIRFLOW_VAR_API_KEY: ${API_KEY}
-    AIRFLOW_VAR_CHANNEL_HANDLER_URL: ${CHANNEL_HANDLE}
+    AIRFLOW_VAR_CHANNEL_HANDLE: ${CHANNEL_HANDLE}
 
     ELT_DATABASE_NAME: ${ELT_DATABASE_NAME}
     ELT_DATABASE_USERNAME: ${ELT_DATABASE_USERNAME}
@@ -91,7 +91,7 @@ x-airflow-common:
     - ./data:/opt/airflow/data
     - ./tests:/opt/airflow/tests
     - ./include:/opt/airflow/include
-  user: "${AIRFLOW_UID:-50000}:0"
+  user: "${AIRFLOW_UID}:0"
   depends_on:
     &airflow-common-depends-on
     redis:

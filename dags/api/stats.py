@@ -1,16 +1,20 @@
 import requests
 import json
-import os
 from datetime import datetime
-from dotenv import load_dotenv
 
+from airflow.decorators import task
+from airflow.models import Variable
 
-load_dotenv(dotenv_path="./.env")
+# import os
+# from dotenv import load_dotenv
+# load_dotenv(dotenv_path="./.env")
 
-API_KEY = os.getenv("API_KEY")
-CHANNEL_HANDLE = os.getenv("CHANNEL_HANDLE")
+API_KEY = Variable.get("API_KEY")
+CHANNEL_HANDLE = Variable.get("CHANNEL_HANDLE")
+# CHANNEL_HANDLE = "MrBeast"
 maxResults=50
 # function for playlistid
+@task
 def get_playlist_id():
     try :
         url = f"https://youtube.googleapis.com/youtube/v3/channels?part=contentDetails&forHandle={CHANNEL_HANDLE}&key={API_KEY}"
@@ -39,6 +43,7 @@ def get_playlist_id():
 
 # ennum for videos ids in playlist
 
+@task
 def get_video_ids(playlistId):
     video_ids=[]
     pageToken = None
@@ -65,6 +70,7 @@ def get_video_ids(playlistId):
         raise e
 # batching videos ids since youtube has max results per page
 #getting video stats
+@task
 def get_video_details(video_ids) :
     videos_data= []
 
@@ -100,10 +106,22 @@ def get_video_details(video_ids) :
             return videos_data
     except requests.exceptions.RequestException as e:
          raise e 
+@task
 def save_data_to_json(videos_data):
-    filepath=f"./data/video_details_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+    import os
+
+    output_dir = "/opt/airflow/data"
+    os.makedirs(output_dir, exist_ok=True)
+
+    filename = f"video_details_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+    filepath = os.path.join(output_dir, filename)
+
     with open(filepath, 'w', encoding='utf-8') as json_outfile:
         json.dump(videos_data, json_outfile, ensure_ascii=False, indent=4)
+
+    print(f"Successfully saved {len(videos_data)} videos.")
+    print(f"File location: {filepath}")
+    return filepath
 
     
 
